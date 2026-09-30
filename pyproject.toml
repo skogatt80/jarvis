@@ -8,6 +8,7 @@ dependencies = [
     "faster-whisper>=1.2.1",
     "numpy>=2.4.6",
     "nvidia-cublas-cu12>=12.9.2.10",
+    "piper-tts>=1.8.0",
     "scipy>=1.17.1",
     "sounddevice>=0.5.6",
 ]

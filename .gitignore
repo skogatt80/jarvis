@@ -11,3 +11,7 @@ wheels/
 
 # Voice recordings (personal data)
 clips/
+
+# Piper voice models and synthesized audio
+voices/
+*.wav
