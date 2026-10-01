@@ -19,6 +19,16 @@ dev = [
     "pytest>=9.1.1",
     "ruff>=0.16.9",
 ]
+# Sibling private repo (../rag-vault): installed locally by default, left out in CI.
+rag = [
+    "rag-vault",
+]
+
+[tool.uv]
+default-groups = ["dev", "rag"]
 
 [tool.pytest.ini_options]
 pythonpath = ["."]
+
+[tool.uv.sources]
+rag-vault = { path = "../rag-vault", editable = true }

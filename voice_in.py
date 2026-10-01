@@ -86,7 +86,10 @@ def load_model(
     return WhisperModel(name, device=device, compute_type=compute_type)
 
 
-def transcribe(model, audio: np.ndarray, beam_size: int = 5) -> str:
+def transcribe(
+    model, audio: np.ndarray, beam_size: int = 5, hotwords: str | None = None
+) -> str:
+    """hotwords: space-separated jargon Whisper should favour (e.g. "RAG reranker")."""
     segments, _ = model.transcribe(
         audio,
         language="fr",
@@ -95,6 +98,7 @@ def transcribe(model, audio: np.ndarray, beam_size: int = 5) -> str:
         condition_on_previous_text=False,
         word_timestamps=True,
         hallucination_silence_threshold=2.0,
+        hotwords=hotwords,
     )
     return " ".join(s.text.strip() for s in segments).strip()
 

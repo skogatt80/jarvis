@@ -1,3 +1,5 @@
+from types import SimpleNamespace
+
 import numpy as np
 
 import voice_in
@@ -50,6 +52,23 @@ def test_add_nvidia_dll_dirs_prepends_path_on_windows(tmp_path, monkeypatch):
 
 def test_add_nvidia_dll_dirs_without_nvidia_folder(tmp_path):
     assert voice_in.add_nvidia_dll_dirs(tmp_path) == []
+
+
+def test_transcribe_passes_hotwords_and_joins_segments():
+    class FakeModel:
+        def transcribe(self, audio, **kwargs):
+            self.kwargs = kwargs
+            segments = [
+                SimpleNamespace(text=" Le RAG "),
+                SimpleNamespace(text="marche."),
+            ]
+            return iter(segments), None
+
+    model = FakeModel()
+    text = voice_in.transcribe(model, np.zeros(16), beam_size=1, hotwords="RAG")
+    assert text == "Le RAG marche."
+    assert model.kwargs["hotwords"] == "RAG"
+    assert model.kwargs["beam_size"] == 1
 
 
 def test_wav_roundtrip(tmp_path):
