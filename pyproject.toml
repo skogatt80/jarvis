@@ -1,7 +1,7 @@
 [project]
-name = "python-starter"
+name = "jarvis"
 version = "0.1.0"
-description = "Add your description here"
+description = "Local French voice assistant over an Obsidian vault: faster-whisper, RAG, Piper"
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [

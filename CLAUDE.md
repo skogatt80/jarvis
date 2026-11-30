@@ -1,28 +1,23 @@
-# python-starter
+# jarvis
 
 ## Mission
-Dépôt modèle (template GitHub) pour démarrer un projet Python : uv, Ruff, pre-commit, pytest, CI GitHub Actions et Dependabot.
+Assistant vocal local en français sur un vault Obsidian : faster-whisper, rag-vault (dépendance
+éditable `../rag-vault`), `qwen3:8b` via Ollama, Piper. Rien ne quitte la machine.
 
 ## Commandes
-- Installation : `uv sync`
-- Tests : `uv run pytest -q`
-- Lint/format : `uv run ruff check --fix . ; uv run ruff format .`
-- Même vérification que la CI : `uv sync --locked ; uv run ruff check . ; uv run ruff format --check . ; uv run pytest -q`
-- Hooks : `uv run pre-commit run --all-files`
+- Installation : `uv sync` (groupe `rag` inclus) ; CI : `uv sync --frozen --no-group rag`
+- Tests : `uv run pytest -q` ; lint : `uv run ruff check . ; uv run ruff format --check .`
+- Boucle vocale : `uv run --env-file ../rag-vault/.env voice_loop.py`
+
+## Confidentialité (non négociable)
+- Un agent ne lance **jamais** `--local` (index privé) : sa sortie partirait dans le contexte d'un
+  LLM cloud. Hors d'un vrai terminal, `--local` n'affiche que les temps, et un test le vérifie.
+- Ne jamais afficher le contenu de `.env` ni des enregistrements (`clips/`, `*.wav`).
 
 ## Après chaque modification de code
-Lancer `uv run pytest -q` puis `uv run ruff check .` sans attendre qu'on le demande, et donner le résultat réel.
-
-## Structure
-- `main.py` à la racine (point d'entrée), tests dans `tests/` (`test_*.py`).
-- CI : `.github/workflows/ci.yml` (actions épinglées par SHA) ; Dependabot : `.github/dependabot.yml`.
-- Pas de `src/` ni de `docs/` pour l'instant : les créer seulement si le projet dérivé en a besoin.
+Lancer `uv run pytest -q` puis `uv run ruff check .` sans attendre qu'on le demande, et donner le
+résultat réel.
 
 ## Conventions
-- Pas de nouvelle dépendance sans justification ; ajout via `uv add` (ou `uv add --dev`), jamais `pip`.
-- `uv.lock` est versionné et doit rester à jour (la CI utilise `--locked`).
-- Une issue = une branche `feat/<issue>` = une PR.
-
-## À ne jamais faire
-- Committer `.env` ou des données réelles.
-- Désactiver un hook pre-commit ou une étape de CI pour faire passer un changement.
+- Dépendances via `uv add` (jamais `pip`) ; `uv.lock` versionné, vérifié par le hook `uv-lock-check`.
+- Une issue = une branche `feat/<issue>` = une PR. Actions GitHub épinglées par SHA.
