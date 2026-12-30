@@ -21,6 +21,22 @@ Outside a real terminal (output piped, e.g. run by an AI agent), `--local` hides
 question, answer and source lines and prints timings only. Run `--local` yourself, never
 through an agent.
 
+## Memory (text chat for now)
+
+```powershell
+uv run --env-file C:/dev/rag-vault/.env memory.py               # new session, type messages
+uv run --env-file C:/dev/rag-vault/.env memory.py --thread <id> # resume a session
+uv run --env-file C:/dev/rag-vault/.env memory.py --user demo --say "..."  # sandbox user
+```
+
+A LangGraph graph `recall` → `respond` → `retain` in the `jarvis` database of `pg-rag`
+(`REVOKE CONNECT ... FROM PUBLIC`: the Postgres MCP role cannot connect).
+`PostgresSaver` keeps each session (one `thread_id`); `PostgresStore` keeps facts across
+sessions under `("memories", user)`, searched with bge-m3. After each message, `qwen3:8b`
+extracts one durable fact, or none. Tables are created on first run. LangSmith tracing is
+forced off. The default user's messages, replies and facts print to a real terminal only;
+any other `--user` is a sandbox that prints everywhere.
+
 CI has no access to `rag-vault`: it installs `uv sync --frozen --no-group rag`, and the
 tests that need llama-index are skipped. The lock is checked by the `uv-lock-check`
 pre-commit hook instead.
