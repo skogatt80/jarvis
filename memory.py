@@ -3,7 +3,7 @@
 Short term: PostgresSaver keeps each session (one thread_id) in the `jarvis` database.
 Long term: PostgresStore keeps facts across sessions, searched with bge-m3 embeddings.
 Everything stays on this machine: Ollama and the pg-rag container.
-Run with `uv run --env-file C:/dev/rag-vault/.env memory.py` (pgvector password).
+Run with `uv run --env-file ../rag-vault/.env memory.py` (pgvector password).
 """
 
 import argparse
@@ -127,7 +127,7 @@ def conninfo() -> str:
     if not password:
         raise SystemExit(
             "PG_RAG_PASSWORD is not set: run with "
-            "`uv run --env-file C:/dev/rag-vault/.env memory.py`"
+            "`uv run --env-file ../rag-vault/.env memory.py`"
         )
     return make_conninfo(**PG_PARAMS, password=password)
 

@@ -1,7 +1,7 @@
 [project]
-name = "python-starter"
+name = "jarvis"
 version = "0.1.0"
-description = "Add your description here"
+description = "Local French voice assistant over an Obsidian vault: faster-whisper, RAG, Piper"
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
@@ -23,7 +23,7 @@ dev = [
     "pytest>=9.1.1",
     "ruff>=0.16.9",
 ]
-# Sibling private repo (../rag-vault): installed locally by default, left out in CI.
+# Sibling public repo (../rag-vault): installed locally by default, left out in CI.
 rag = [
     "rag-vault",
 ]

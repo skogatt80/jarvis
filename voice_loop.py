@@ -1,7 +1,7 @@
 """Voice loop for Jarvis: spoken question -> faster-whisper -> RAG over the vault -> Piper.
 
 Everything stays on this machine: Ollama, Postgres (pg-rag container) and cached models.
-Run with `uv run --env-file C:/dev/rag-vault/.env voice_loop.py` (pgvector password).
+Run with `uv run --env-file ../rag-vault/.env voice_loop.py` (pgvector password).
 """
 
 import argparse
