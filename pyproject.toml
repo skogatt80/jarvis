@@ -6,9 +6,13 @@ readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
     "faster-whisper>=1.2.1",
+    "langchain-ollama>=1.1.0",
+    "langgraph>=1.2.12",
+    "langgraph-checkpoint-postgres>=3.1.2",
     "numpy>=2.4.6",
     "nvidia-cublas-cu12>=12.9.2.10",
     "piper-tts>=1.8.0",
+    "psycopg[binary,pool]>=3.3.6",
     "scipy>=1.17.1",
     "sounddevice>=0.5.6",
 ]
@@ -19,7 +23,7 @@ dev = [
     "pytest>=9.1.1",
     "ruff>=0.16.9",
 ]
-# Sibling private repo (../rag-vault): installed locally by default, left out in CI.
+# Sibling public repo (../rag-vault): installed locally by default, left out in CI.
 rag = [
     "rag-vault",
 ]

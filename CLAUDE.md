@@ -8,6 +8,8 @@ Assistant vocal local en français sur un vault Obsidian : faster-whisper, rag-v
 - Installation : `uv sync` (groupe `rag` inclus) ; CI : `uv sync --frozen --no-group rag`
 - Tests : `uv run pytest -q` ; lint : `uv run ruff check . ; uv run ruff format --check .`
 - Boucle vocale : `uv run --env-file ../rag-vault/.env voice_loop.py`
+- Mémoire (chat texte) : `uv run --env-file ../rag-vault/.env memory.py` ; un agent utilise toujours
+  `--user demo`, jamais l'utilisateur par défaut (mémoire personnelle)
 
 ## Confidentialité (non négociable)
 - Un agent ne lance **jamais** `--local` (index privé) : sa sortie partirait dans le contexte d'un
