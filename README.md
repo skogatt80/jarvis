@@ -114,16 +114,16 @@ probably Ollama's prompt cache) is left out.
 - With the CPU reranker (`--rerank`): 42–112 s per question and 109 s to load, so it stays off for voice.
 - The fixed 6 s recording window comes on top: the loop does not detect the end of speech yet.
 - VRAM: `qwen3:8b` + bge-m3 stay loaded in Ollama, 6.3 GB of the 8 GB.
-
-- Rechecked on 2026-12-31 with 6 questions spoken by Piper, 3 per run: 7.4 and 17.9 s for the first one,
-  2.0–5.6 s for the next ones.
+- Rechecked on 2026-12-31 with Piper questions: 7.4 s for the first one, then 5.6 and 2.0 s. One question
+  asked three times in a row: 17.9 s, then 3.4 and 2.7 s. With a third model loaded in Ollama and other
+  work running: 7.4–11.2 s.
 
 ## Known limits
 
 - Technical words are sometimes misheard, and the answer can then be made up despite the prompt: on
   2026-12-31, "reranker" was heard as "RIRAC" and `qwen3:8b` invented a meaning for it, three times out
   of three. Check the question and the sources printed in the terminal.
-- The latency figures come from synthetic voices; only one live microphone test has been timed.
+- The latency figures come from synthetic voices; only one live microphone session has been timed.
 - Another model loaded in Ollama slows the answers down: 8 GB of VRAM only fits `qwen3:8b`, bge-m3 and
   Whisper.
 
