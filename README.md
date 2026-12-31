@@ -10,14 +10,12 @@ l'assistant fonctionne Wi-Fi coupé. Latences mesurées sur un GPU portable de 8
 entre la fin de la question et le premier son. Une mémoire entre les sessions existe pour l'instant
 dans un chat texte séparé, pas encore dans la boucle vocale.
 
-Projet construit entre amis.
-
 ---
 
 Local French voice assistant over an Obsidian vault: speech-to-text (faster-whisper), RAG
 ([rag-vault](https://github.com/skogatt80/rag-vault): pgvector hybrid search, Ollama `qwen3:8b`),
 text-to-speech (Piper). Nothing leaves the machine; models are loaded from the local cache
-(`HF_HUB_OFFLINE=1`). A project built with friends.
+(`HF_HUB_OFFLINE=1`).
 
 ## Status
 
