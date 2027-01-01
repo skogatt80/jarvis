@@ -165,7 +165,8 @@ def offline_main(monkeypatch):
 
 
 def test_owner_memory_is_hidden_outside_a_terminal(offline_main, capsys):
-    assert offline_main(["--say", "Mon casier est le 417."]) == 0
+    # A fixed session id: a random one may contain "417" itself.
+    assert offline_main(["--thread", "t", "--say", "Mon casier est le 417."]) == 0
     out = capsys.readouterr().out
     assert "[private]" in out
     assert "417" not in out
@@ -245,7 +246,7 @@ def test_list_memories_ignores_other_users():
     assert memory.list_memories(store, "alice") == []
 
 
-@pytest.mark.parametrize("yes", ["o", "O", " o "])
+@pytest.mark.parametrize("yes", ["o", "O", " o ", "oui", "OUI", " Oui "])
 def test_confirmed_deletion_removes_only_the_chosen_memory(answers, capsys, yes):
     store = new_store()
     remember(store, "Ancien.", "Milieu.", "Récent.")
@@ -285,7 +286,8 @@ KEPT = "Rien n'a été supprimé."
         (["1"], KEPT),
         (["1", ""], KEPT),
         (["1", "n"], KEPT),
-        (["1", "oui"], KEPT),
+        (["1", "ou"], KEPT),
+        (["1", "oui oui"], KEPT),
     ],
 )
 def test_anything_but_a_confirmed_number_deletes_nothing(
@@ -300,6 +302,27 @@ def test_anything_but_a_confirmed_number_deletes_nothing(
     assert sorted(stored(store)) == ["Ancien.", "Récent."]
     printed = capsys.readouterr().out.splitlines()[2:]
     assert [line for line in printed if line] == ([message] if message else [])
+
+
+@pytest.mark.parametrize("before", [[], ["1"]], ids=["number", "confirmation"])
+def test_ctrl_c_deletes_nothing_and_exits_cleanly(monkeypatch, capsys, before):
+    store = new_store()
+    remember(store, "Ancien.", "Récent.")
+    left = list(before)
+
+    def fake_input(prompt=""):
+        if left:
+            return left.pop(0)
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr("builtins.input", fake_input)
+
+    with pytest.raises(SystemExit) as stop:
+        memory.manage_memories(store, "u")
+
+    assert stop.value.code == 130
+    assert sorted(stored(store)) == ["Ancien.", "Récent."]
+    assert capsys.readouterr().out.endswith("Annulé, rien n'a été supprimé.\n")
 
 
 def test_no_memory_asks_nothing(answers, capsys):

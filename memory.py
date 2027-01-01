@@ -184,12 +184,15 @@ def list_memories(store, user_id: str, page_size: int = 100) -> list:
 
 
 def ask(question: str) -> str:
-    """One typed answer; empty at the end of input."""
+    """One typed answer; empty at the end of input, clean exit on Ctrl+C."""
     try:
         return input(question).strip()
     except EOFError:
         print()
         return ""
+    except KeyboardInterrupt:
+        print("\nAnnulé, rien n'a été supprimé.")
+        raise SystemExit(130) from None
 
 
 def manage_memories(store, user_id: str) -> None:
@@ -208,7 +211,7 @@ def manage_memories(store, user_id: str) -> None:
         print("Numéro invalide, rien n'a été supprimé.")
         return
     item = items[int(choice) - 1]
-    if ask(f"Supprimer « {item.value['text']} » ? [o/N] ").lower() != "o":
+    if ask(f"Supprimer « {item.value['text']} » ? [o/N] ").lower() not in ("o", "oui"):
         print("Rien n'a été supprimé.")
         return
     store.delete(namespace(user_id), item.key)
