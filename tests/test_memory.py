@@ -178,6 +178,12 @@ def test_sandbox_user_prints_everything(offline_main, capsys):
     assert f"[retained] {FACT}" in out
 
 
+def test_user_with_a_dot_is_refused_up_front(offline_main, capsys):
+    with pytest.raises(SystemExit):
+        offline_main(["--user", "first.last", "--say", "Bonjour."])
+    assert "--user cannot contain a dot" in capsys.readouterr().err
+
+
 def test_cloud_tracing_stays_off_even_if_enabled(monkeypatch):
     from langsmith import utils
 

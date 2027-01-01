@@ -186,6 +186,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--user", default=DEFAULT_USER)
     parser.add_argument("--model", default=MODEL)
     args = parser.parse_args(argv)
+    if "." in args.user:
+        parser.error("--user cannot contain a dot: the memory store refuses it")
 
     disable_cloud_tracing()
     # The owner's memory prints to a real terminal only, never to a pipe an agent reads.
