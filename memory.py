@@ -175,6 +175,46 @@ def prompts():
         yield text
 
 
+def list_memories(store, user_id: str, page_size: int = 100) -> list:
+    """Every memory of one user, newest first (a search returns one page only)."""
+    items = []
+    while page := store.search(namespace(user_id), limit=page_size, offset=len(items)):
+        items.extend(page)
+    return sorted(items, key=lambda item: item.updated_at, reverse=True)
+
+
+def ask(question: str) -> str:
+    """One typed answer; empty at the end of input."""
+    try:
+        return input(question).strip()
+    except EOFError:
+        print()
+        return ""
+
+
+def manage_memories(store, user_id: str) -> None:
+    """Print the user's memories, then delete one if they pick and confirm it."""
+    items = list_memories(store, user_id)
+    if not items:
+        print("Aucun souvenir.")
+        return
+    for number, item in enumerate(items, 1):
+        day = item.updated_at.astimezone().date()
+        print(f"{number}. [{day}] {item.value['text']}")
+    choice = ask("Numéro à supprimer (Entrée pour quitter) : ")
+    if not choice:
+        return
+    if not choice.isdecimal() or not 1 <= int(choice) <= len(items):
+        print("Numéro invalide, rien n'a été supprimé.")
+        return
+    item = items[int(choice) - 1]
+    if ask(f"Supprimer « {item.value['text']} » ? [o/N] ").lower() != "o":
+        print("Rien n'a été supprimé.")
+        return
+    store.delete(namespace(user_id), item.key)
+    print("Souvenir supprimé. La conversation d'origine reste enregistrée.")
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -184,14 +224,27 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("--thread", help="session to resume; a new one by default")
     parser.add_argument("--user", default=DEFAULT_USER)
+    parser.add_argument(
+        "--memories",
+        action="store_true",
+        help="list the user's memories and optionally delete one, without chatting",
+    )
     parser.add_argument("--model", default=MODEL)
     args = parser.parse_args(argv)
     if "." in args.user:
         parser.error("--user cannot contain a dot: the memory store refuses it")
+    if args.memories and (args.say or args.thread):
+        parser.error("--memories cannot be used with --say or --thread")
 
     disable_cloud_tracing()
     # The owner's memory prints to a real terminal only, never to a pipe an agent reads.
     show = args.user != DEFAULT_USER or sys.stdout.isatty()
+    if args.memories:
+        if not show:
+            raise SystemExit("[private] --memories needs a real terminal")
+        with open_memory(conninfo()) as (_, store):
+            manage_memories(store, args.user)
+        return 0
     if not show:
         print("[private] not a terminal: messages, replies and facts are hidden")
 

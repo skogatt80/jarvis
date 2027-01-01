@@ -76,6 +76,7 @@ prints timings only.
 uv run --env-file ../rag-vault/.env memory.py               # new session, type messages
 uv run --env-file ../rag-vault/.env memory.py --thread <id> # resume a session
 uv run --env-file ../rag-vault/.env memory.py --user demo --say "..."  # sandbox user
+uv run --env-file ../rag-vault/.env memory.py --memories    # list facts, delete one
 ```
 
 A LangGraph graph `recall` → `respond` → `retain` in the `jarvis` database of `pg-rag`
@@ -85,6 +86,9 @@ sessions under `("memories", user)`, searched with bge-m3. After each message, `
 extracts one durable fact, or none. Tables are created on first run. LangSmith tracing is
 forced off. The default user's messages, replies and facts print to a real terminal only;
 any other `--user` is a sandbox that prints everywhere.
+
+`--memories` lists every fact, newest first, and deletes one after confirmation. Only the fact
+goes: the original conversation stays in its session, and `--thread` still resumes it.
 
 CI does not check out [rag-vault](https://github.com/skogatt80/rag-vault), which is public but expected in a
 sibling folder: it installs `uv sync --frozen --no-group rag`, and the tests that need llama-index are

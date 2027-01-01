@@ -1,3 +1,5 @@
+from datetime import UTC, datetime, timedelta
+
 import pytest
 from langchain_core.embeddings import DeterministicFakeEmbedding
 from langchain_core.messages import AIMessage
@@ -197,3 +199,147 @@ def test_cloud_tracing_stays_off_even_if_enabled(monkeypatch):
     memory.disable_cloud_tracing()
     assert utils.tracing_is_enabled() is False
     utils.get_env_var.cache_clear()
+
+
+def remember(store, *facts, user="u"):
+    """Store facts dated one day apart, oldest first."""
+    for day, fact in enumerate(facts):
+        store.put(memory.namespace(user), fact, {"text": fact})
+        item = store._data[memory.namespace(user)][fact]
+        item.updated_at = datetime(2027, 1, 1, 12, tzinfo=UTC) + timedelta(days=day)
+
+
+@pytest.fixture
+def answers(monkeypatch):
+    """Scripted answers to input(); the end of input once they run out."""
+    asked = []
+
+    def script(*replies):
+        left = list(replies)
+
+        def fake_input(prompt=""):
+            asked.append(prompt)
+            if not left:
+                raise EOFError
+            return left.pop(0)
+
+        monkeypatch.setattr("builtins.input", fake_input)
+        return asked
+
+    return script
+
+
+def test_list_memories_returns_every_page_newest_first():
+    store = new_store()
+    facts = [f"Fait {n}." for n in range(25)]
+    remember(store, *facts)
+
+    items = memory.list_memories(store, "u", page_size=10)
+
+    assert [item.value["text"] for item in items] == facts[::-1]
+
+
+def test_list_memories_ignores_other_users():
+    store = new_store()
+    remember(store, "Fait de bob.", user="bob")
+    assert memory.list_memories(store, "alice") == []
+
+
+@pytest.mark.parametrize("yes", ["o", "O", " o "])
+def test_confirmed_deletion_removes_only_the_chosen_memory(answers, capsys, yes):
+    store = new_store()
+    remember(store, "Ancien.", "Milieu.", "Récent.")
+    remember(store, "Milieu.", user="bob")
+    asked = answers("2", yes)
+
+    memory.manage_memories(store, "u")
+
+    assert sorted(stored(store)) == ["Ancien.", "Récent."]
+    assert stored(store, "bob") == ["Milieu."]
+    assert asked == [
+        "Numéro à supprimer (Entrée pour quitter) : ",
+        "Supprimer « Milieu. » ? [o/N] ",
+    ]
+    assert capsys.readouterr().out.splitlines() == [
+        "1. [2027-01-03] Récent.",
+        "2. [2027-01-02] Milieu.",
+        "3. [2027-01-01] Ancien.",
+        "Souvenir supprimé. La conversation d'origine reste enregistrée.",
+    ]
+
+
+INVALID = "Numéro invalide, rien n'a été supprimé."
+KEPT = "Rien n'a été supprimé."
+
+
+@pytest.mark.parametrize(
+    ("replies", "message"),
+    [
+        ([], None),
+        ([""], None),
+        (["0"], INVALID),
+        (["-1"], INVALID),
+        (["99"], INVALID),
+        (["abc"], INVALID),
+        (["²"], INVALID),
+        (["1"], KEPT),
+        (["1", ""], KEPT),
+        (["1", "n"], KEPT),
+        (["1", "oui"], KEPT),
+    ],
+)
+def test_anything_but_a_confirmed_number_deletes_nothing(
+    answers, capsys, replies, message
+):
+    store = new_store()
+    remember(store, "Ancien.", "Récent.")
+    answers(*replies)
+
+    memory.manage_memories(store, "u")
+
+    assert sorted(stored(store)) == ["Ancien.", "Récent."]
+    printed = capsys.readouterr().out.splitlines()[2:]
+    assert [line for line in printed if line] == ([message] if message else [])
+
+
+def test_no_memory_asks_nothing(answers, capsys):
+    asked = answers()
+    memory.manage_memories(new_store(), "u")
+    assert capsys.readouterr().out == "Aucun souvenir.\n"
+    assert asked == []
+
+
+def test_memories_option_lists_without_the_llm(
+    offline_main, answers, capsys, monkeypatch
+):
+    import contextlib
+
+    import langchain_ollama
+
+    store = new_store()
+    remember(store, FACT, user="demo")
+    monkeypatch.setattr(
+        memory,
+        "open_memory",
+        lambda _: contextlib.nullcontext((InMemorySaver(), store)),
+    )
+    monkeypatch.setattr(
+        langchain_ollama, "ChatOllama", lambda **_: pytest.fail("LLM created")
+    )
+    answers("")
+
+    assert offline_main(["--user", "demo", "--memories"]) == 0
+    assert capsys.readouterr().out == f"1. [2027-01-01] {FACT}\n"
+
+
+def test_owner_memories_are_refused_outside_a_terminal(offline_main, monkeypatch):
+    monkeypatch.setattr(memory, "open_memory", lambda _: pytest.fail("database opened"))
+    with pytest.raises(SystemExit, match="terminal"):
+        offline_main(["--memories"])
+
+
+@pytest.mark.parametrize("extra", [["--say", "Bonjour."], ["--thread", "t"]])
+def test_memories_option_refuses_chat_options(offline_main, capsys, extra):
+    with pytest.raises(SystemExit):
+        offline_main(["--user", "demo", "--memories", *extra])
+    assert "--memories cannot be used with" in capsys.readouterr().err
